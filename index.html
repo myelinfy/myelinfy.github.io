@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta name="app-version" content="247a3ca3d284" />
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Myelin.fy</title>
+    <meta name="description" content="Uma palavra por vez. Onde hoje há impressão, passa a haver linguagem." />
+
+    <!-- PWA: instalar na tela inicial -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="application-name" content="Myelin.fy" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-192.png" />
+
+    <!-- iPhone: ícone, nome e barra de status -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Myelin.fy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Prévia ao compartilhar o link -->
+    <meta property="og:title" content="Myelin.fy" />
+    <meta property="og:description" content="Uma palavra por vez. Onde hoje há impressão, passa a haver linguagem." />
+    <meta property="og:image" content="/icons/pwa-512.png" />
+
+    <style id="expo-reset">
+      /*
+       * O app ocupa exatamente a área que o sistema mostra (fixo nas quatro bordas), nunca mais que isso:
+       * forçar a altura da tela inteira cortava a barra de abas no PWA do iPhone. Se sobrar algo embaixo,
+       * o fundo da página tem a cor do app (o _layout troca), então não aparece faixa.
+       * As margens do entalhe e da barra de gestos ficam com o app (env()).
+       */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #000;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root,
+      #boot {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+      }
+      #root {
+        display: flex;
+      }
+      /* Enquanto o código carrega: o mesmo preto do primeiro quadro da abertura, sem nada na frente. */
+      #boot {
+        background: #000;
+        z-index: -1;
+      }
+    </style>
+    <script>
+      (function () {
+        // PWA do iPhone: depois do teclado (e às vezes ao voltar para o app), o iOS deixa a página rolada e a
+        // altura menor, e sobra um vão embaixo das abas. Volta a rolagem para o topo e força o iOS a medir de novo.
+        if (navigator.standalone === true) {
+          // Margem de baixo da barra de abas (--tab-pad). Se o app cobre o topo da tela (margem de cima > 0)
+          // mas a altura dele é menor que a da tela, ele não chega até embaixo: a barra de gestos já fica fora
+          // do app e a margem do iOS sobraria como um vão. Nesse caso, só 4 px.
+          var probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';
+          var tabPad = function () {
+            if (!probe.parentNode) document.documentElement.appendChild(probe);
+            var top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+            var portrait = innerHeight >= innerWidth;
+            var full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+            var short = top > 0 && full - innerHeight > 20;
+            document.documentElement.style.setProperty('--tab-pad', short ? '4px' : 'max(env(safe-area-inset-bottom), 4px)');
+          };
+          tabPad();
+          addEventListener('resize', tabPad);
+          var refit = function () {
+            var r = document.getElementById('root');
+            var a = document.activeElement;
+            // Com o teclado aberto (digitando), não mexe: esconder a tela tiraria o foco do campo.
+            if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+            if (!r) return;
+            r.style.display = 'none';
+            void r.offsetHeight;
+            r.style.display = '';
+            tabPad();
+          };
+          var later = function (ms) {
+            return function () {
+              setTimeout(refit, ms);
+            };
+          };
+          addEventListener('focusout', later(350));
+          addEventListener('pageshow', later(50));
+          addEventListener('orientationchange', later(400));
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') setTimeout(refit, 100);
+          });
+          if (window.visualViewport) visualViewport.addEventListener('resize', later(150));
+        }
+        // Android e computador: o pedido de instalação chega antes do app carregar. Guarda para o botão "Instalar".
+        addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.__installPrompt = e;
+          dispatchEvent(new Event('installready'));
+        });
+      })();
+    </script>
+  <meta name="theme-color" content="#F6F5F2">
+<link rel="icon" href="/favicon.ico"/></head>
+
+  <body>
+    <noscript>Para usar o Myelin.fy, ative o JavaScript.</noscript>
+    <div id="boot" aria-hidden="true"></div>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        addEventListener('load', function () {
+          try {
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
+          } catch (e) {}
+        });
+      }
+    </script>
+  <script src="/_expo/static/js/web/entry-be1f140b3f05a468d4096732a1e47985.js" defer></script>
+</body>
+</html>
